@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>متابعة المصاريف اليومية والدخل</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f3f6f8;
+            color: #1e293b;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .fade-in { animation: fadeIn 0.25s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .tab-btn.active {
+            background-color: #059669;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Tajawal', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- الشريط العلوي (Header) -->
+    <header class="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-wallet text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-800 tracking-tight">دفتر المصاريف والدخل</h1>
+                    <p class="text-xs sm:text-sm text-slate-500">تسجيل فوري • متابعة شهرية وسنوية • فائض وعجز</p>
+                </div>
+            </div>
+
+            <!-- اختيار الشهر والعملة وأزرار التصدير -->
+            <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 w-full sm:w-auto">
+                <div class="flex items-center bg-slate-100 rounded-xl px-3 py-1.5 border border-slate-200">
+                    <i class="fa-regular fa-calendar text-emerald-600 ml-2"></i>
+                    <input type="month" id="monthFilter" class="bg-transparent text-sm font-bold text-slate-700 focus:outline-none cursor-pointer" title="اختر الشهر للعرض">
+                </div>
+
+                <div class="flex items-center bg-slate-100 rounded-xl px-3 py-1.5 border border-slate-200">
+                    <i class="fa-solid fa-coins text-amber-500 ml-2"></i>
+                    <select id="currencySelect" class="bg-transparent text-sm font-bold text-slate-700 focus:outline-none cursor-pointer" title="اختر العملة">
+                        <option value="₪">شيكل (₪)</option>
+                        <option value="$">دولار ($)</option>
+                        <option value="د.أ">دينار (د.أ)</option>
+                        <option value="ر.س">ريال (ر.س)</option>
+                        <option value="ج.م">جنيه (ج.م)</option>
+                        <option value="€">يورو (€)</option>
+                    </select>
+                </div>
+
+                <button id="exportBtn" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium px-3.5 py-2 rounded-xl transition shadow-sm" title="تصدير بيانات الشهر إلى Excel (CSV)">
+                    <i class="fa-solid fa-file-excel text-emerald-400"></i>
+                    <span class="hidden md:inline">تصدير CSV</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- نموذج الإضافة السريعة (بدون تصنيف وبدون حقل تاريخ) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-bolt text-amber-500 text-lg"></i>
+                    <h2 class="text-lg font-bold text-slate-800">إضافة سريعة (التاريخ والوقت تلقائي)</h2>
+                </div>
+                <span id="liveDateBadge" class="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-100 px-3 py-1 rounded-full self-start sm:self-auto">
+                    <i class="fa-regular fa-clock ml-1"></i>
+                    جاري التحديث...
+                </span>
+            </div>
+
+            <form id="quickEntryForm" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                <!-- المبلغ -->
+                <div class="md:col-span-3">
+                    <label for="amountInput" class="block text-sm font-bold text-slate-700 mb-1.5">المبلغ <span class="text-rose-500">*</span></label>
+                    <div class="relative">
+                        <input type="number" step="0.01" min="0.01" id="amountInput" required placeholder="0.00"
+                            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-800 text-lg font-extrabold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition">
+                        <span id="formCurrencyBadge" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">₪</span>
+                    </div>
+                </div>
+
+                <!-- الملاحظة -->
+                <div class="md:col-span-5">
+                    <label for="noteInput" class="block text-sm font-bold text-slate-700 mb-1.5">ملاحظة / البيان</label>
+                    <input type="text" id="noteInput" placeholder="مثال: راتب، غداء، فاتورة كهرباء، مواصلات..."
+                        class="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition">
+                </div>
+
+                <!-- أزرار الإضافة -->
+                <div class="md:col-span-4 grid grid-cols-2 gap-3">
+                    <button type="button" id="addExpenseBtn" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-4 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-minus-circle"></i>
+                        <span>إضافة مصروف</span>
+                    </button>
+                    <button type="button" id="addIncomeBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus-circle"></i>
+                        <span>إضافة دخل</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- بطاقات الملخص العلوية (تشمل الدخل، المصروف، الفائض/العجز، متوسط الدخل اليومي والشهري) -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <!-- إجمالي الدخل الشهري -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md transition flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                    <p class="text-xs font-bold text-slate-500">إجمالي دخل الشهر</p>
+                    <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i class="fa-solid fa-arrow-trend-up"></i>
+                    </div>
+                </div>
+                <h2 id="monthIncomeCard" class="text-xl xl:text-2xl font-extrabold text-emerald-600">0.00 ₪</h2>
+                <p id="monthIncomeSub" class="text-[11px] text-slate-400 mt-1">مجموع عمليات الدخل</p>
+            </div>
+
+            <!-- إجمالي المصروف الشهري -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md transition flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                    <p class="text-xs font-bold text-slate-500">إجمالي مصروف الشهر</p>
+                    <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                        <i class="fa-solid fa-arrow-trend-down"></i>
+                    </div>
+                </div>
+                <h2 id="monthExpenseCard" class="text-xl xl:text-2xl font-extrabold text-rose-600">0.00 ₪</h2>
+                <p id="monthExpenseSub" class="text-[11px] text-slate-400 mt-1">مجموع عمليات الصرف</p>
+            </div>
+
+            <!-- صافي الشهر (فائض / عجز) -->
+            <div id="monthBalanceBox" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md transition flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                    <p class="text-xs font-bold text-slate-500">صافي الشهر</p>
+                    <div id="monthBalanceIconBox" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                        <i class="fa-solid fa-scale-balanced"></i>
+                    </div>
+                </div>
+                <h2 id="monthBalanceCard" class="text-xl xl:text-2xl font-extrabold text-slate-800">0.00 ₪</h2>
+                <p id="monthBalanceStatus" class="text-[11px] font-bold text-slate-500 mt-1">متوازن</p>
+            </div>
+
+            <!-- متوسط الدخل اليومي خلال الشهر (جديد) -->
+            <div class="bg-gradient-to-br from-teal-50/70 to-white rounded-2xl p-5 shadow-sm border border-teal-200/70 hover:shadow-md transition flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                    <p class="text-xs font-bold text-teal-800">متوسط الدخل اليومي</p>
+                    <div class="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center">
+                        <i class="fa-solid fa-calendar-day"></i>
+                    </div>
+                </div>
+                <h2 id="dailyAvgIncomeCard" class="text-xl xl:text-2xl font-extrabold text-teal-700">0.00 ₪</h2>
+                <p id="dailyAvgIncomeNote" class="text-[11px] text-teal-700/80 mt-1">مقسوم على أيام الشهر</p>
+            </div>
+
+            <!-- متوسط الدخل الشهري خلال السنة (جديد) -->
+            <div class="bg-gradient-to-br from-indigo-50/70 to-white rounded-2xl p-5 shadow-sm border border-indigo-200/70 hover:shadow-md transition flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                    <p class="text-xs font-bold text-indigo-800">متوسط الدخل الشهري</p>
+                    <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                        <i class="fa-solid fa-calendar-check"></i>
+                    </div>
+                </div>
+                <h2 id="monthlyAvgIncomeCard" class="text-xl xl:text-2xl font-extrabold text-indigo-700">0.00 ₪</h2>
+                <p id="monthlyAvgIncomeNote" class="text-[11px] text-indigo-700/80 mt-1">خلال السنة المحددة</p>
+            </div>
+        </section>
+
+        <!-- أزرار التبويبات الرئيسية -->
+        <div class="flex flex-wrap items-center gap-2 bg-white p-2 rounded-2xl shadow-sm border border-slate-200/80">
+            <button data-tab="dailyTab" class="tab-btn active flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-list-ul"></i>
+                <span>السجل اليومي</span>
+            </button>
+            <button data-tab="monthlyTab" class="tab-btn flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-calendar-days"></i>
+                <span>القائمة الشهرية</span>
+            </button>
+            <button data-tab="yearlyTab" class="tab-btn flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-chart-column"></i>
+                <span>القائمة السنوية</span>
+            </button>
+        </div>
+
+        <!-- التبويب 1: السجل اليومي -->
+        <section id="dailyTab" class="tab-content bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden fade-in">
+            <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-emerald-600"></i>
+                    <h2 class="text-lg font-bold text-slate-800">سجل عمليات <span id="dailyTabMonthTitle" class="text-emerald-700"></span></h2>
+                    <span id="filteredCountBadge" class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">0</span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <div class="relative flex-1 sm:w-64">
+                        <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="searchInput" placeholder="ابحث في الملاحظات..."
+                            class="w-full rounded-xl border border-slate-300 pr-10 pl-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <select id="typeFilter" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="all">الكل (دخل ومصروف)</option>
+                        <option value="expense">المصاريف فقط</option>
+                        <option value="income">الدخل فقط</option>
+                    </select>
+
+                    <button id="clearDataBtn" class="flex items-center justify-center gap-1.5 text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-sm font-semibold transition">
+                        <i class="fa-regular fa-trash-can"></i>
+                        <span>مسح الكل</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-right border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 text-xs sm:text-sm font-bold border-b border-slate-200">
+                            <th class="py-3.5 px-4 whitespace-nowrap">التاريخ والوقت</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap">النوع</th>
+                            <th class="py-3.5 px-4">الملاحظة</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap">المبلغ</th>
+                            <th class="py-3.5 px-4 text-center whitespace-nowrap">تعديل / حذف</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionsTableBody" class="divide-y divide-slate-100 text-sm">
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="emptyState" class="hidden py-14 text-center px-4">
+                <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-2xl">
+                    <i class="fa-regular fa-folder-open"></i>
+                </div>
+                <p class="text-slate-600 font-bold text-lg">لا توجد عمليات مسجلة في هذا الشهر</p>
+                <p class="text-slate-400 text-sm mt-1">أضف مصروفاً أو دخلاً جديداً من النموذج أعلاه وسيظهر هنا فوراً.</p>
+            </div>
+        </section>
+
+        <!-- التبويب 2: القائمة الشهرية -->
+        <section id="monthlyTab" class="tab-content hidden space-y-4 fade-in">
+            <!-- شريط ملخص ومتوسطات السنة المحددة داخل تبويب القائمة الشهرية -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold text-slate-500">سنة العرض</p>
+                        <div class="flex items-center gap-2 mt-1">
+                            <select id="monthlyTabYearSelect" class="bg-slate-100 border border-slate-200 rounded-xl px-3 py-1.5 text-base font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"></select>
+                        </div>
+                    </div>
+                    <i class="fa-regular fa-calendar text-2xl text-slate-300"></i>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-teal-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold text-teal-800">متوسط الدخل اليومي (الشهر المحدد)</p>
+                        <p id="monthlyTabDailyAvg" class="text-xl font-extrabold text-teal-700 mt-1">0.00 ₪</p>
+                        <p id="monthlyTabDailyAvgNote" class="text-[11px] text-slate-500"></p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-calendar-day"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-indigo-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold text-indigo-800">متوسط الدخل الشهري (سنة <span id="monthlyTabAvgYearLabel"></span>)</p>
+                        <p id="monthlyTabMonthlyAvg" class="text-xl font-extrabold text-indigo-700 mt-1">0.00 ₪</p>
+                        <p id="monthlyTabMonthlyAvgNote" class="text-[11px] text-slate-500"></p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-calendar-check"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- جدول الأشهر -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">ملخص الأشهر (يناير - ديسمبر)</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">اضغط على أي شهر للانتقال إلى سجله اليومي التفصيلي</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs sm:text-sm font-bold border-b border-slate-200">
+                                <th class="py-3.5 px-4">الشهر</th>
+                                <th class="py-3.5 px-4 whitespace-nowrap">إجمالي الدخل</th>
+                                <th class="py-3.5 px-4 whitespace-nowrap">متوسط الدخل اليومي</th>
+                                <th class="py-3.5 px-4 whitespace-nowrap">إجمالي المصروف</th>
+                                <th class="py-3.5 px-4 whitespace-nowrap">الفائض / العجز</th>
+                                <th class="py-3.5 px-4 text-center">الحالة</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monthlyTableBody" class="divide-y divide-slate-100 text-sm">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- التبويب 3: القائمة السنوية -->
+        <section id="yearlyTab" class="tab-content hidden space-y-4 fade-in">
+            <!-- بطاقات إجمالي كل السنوات + متوسط الدخل الشهري واليومي -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="yearlySummaryCards">
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="p-5 border-b border-slate-100">
+                    <h2 class="text-lg font-bold text-slate-800">القائمة السنوية الكاملة</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">مقارنة شاملة لكل سنة مع متوسط الدخل الشهري والفائض أو العجز</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs sm:text-sm font-bold border-b border-slate-200">
+                                <th class="py-3.5 px-4">السنة</th>
+                                <th class="py-3.5 px-4 whitespace-nowrap">إجمالي الدخل</th>
+                                <th class="py-3.5 px-4 whitespace-nowrap">متوسط الدخل الشهري</th>
+                                <th class="py-3.5 px-4 whitespace-nowrap">إجمالي المصروف</th>
+                                <th class="py-3.5 px-4 whitespace-nowrap">الفائض / العجز</th>
+                                <th class="py-3.5 px-4 text-center">الحالة</th>
+                            </tr>
+                        </thead>
+                        <tbody id="yearlyTableBody" class="divide-y divide-slate-100 text-sm">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- تذييل الصفحة -->
+    <footer class="py-5 text-center text-xs text-slate-400 border-t border-slate-200 bg-white mt-auto">
+        تُحفظ جميع بياناتك تلقائياً على جهازك (LocalStorage) لخصوصيتك التامة • دفتر المصاريف والدخل
+    </footer>
+
+    <!-- نافذة تعديل العملية (Modal) -->
+    <div id="editModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 fade-in">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square text-emerald-600"></i>
+                    تعديل العملية
+                </h3>
+                <button id="closeEditModal" class="text-slate-400 hover:text-slate-600 w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="editForm" class="space-y-4">
+                <input type="hidden" id="editId">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">النوع</label>
+                        <select id="editType" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="expense">مصروف</option>
+                            <option value="income">دخل</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">المبلغ</label>
+                        <input type="number" step="0.01" min="0.01" id="editAmount" required
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">التاريخ</label>
+                    <input type="date" id="editDate" required
+                        class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">الملاحظة</label>
+                    <input type="text" id="editNote"
+                        class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div class="flex items-center gap-3 pt-2">
+                    <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl transition">حفظ التعديلات</button>
+                    <button type="button" id="cancelEditBtn" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl transition">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة التأكيد المخصصة -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 text-center fade-in">
+            <div class="w-14 h-14 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4 text-2xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="confirmTitle" class="text-lg font-bold text-slate-800 mb-2">تأكيد الحذف</h3>
+            <p id="confirmMessage" class="text-sm text-slate-500 mb-6">هل أنت متأكد من إتمام هذه العملية؟</p>
+            <div class="flex items-center gap-3">
+                <button id="confirmYesBtn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl transition">نعم، احذف</button>
+                <button id="confirmNoBtn" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl transition">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- إشعار Toast -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-5 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 z-50 hidden">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMessage">تمت العملية بنجاح</span>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'expenses_income_tracker_v2';
+        const CURRENCY_KEY = 'expenses_income_currency_v2';
+        const ARABIC_MONTHS = [
+            'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+            'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+        ];
+
+        let records = [];
+        let currentCurrency = localStorage.getItem(CURRENCY_KEY) || '₪';
+        let confirmCallback = null;
+
+        // عناصر DOM
+        const monthFilter = document.getElementById('monthFilter');
+        const currencySelect = document.getElementById('currencySelect');
+        const formCurrencyBadge = document.getElementById('formCurrencyBadge');
+        const exportBtn = document.getElementById('exportBtn');
+        const liveDateBadge = document.getElementById('liveDateBadge');
+
+        const amountInput = document.getElementById('amountInput');
+        const noteInput = document.getElementById('noteInput');
+        const addExpenseBtn = document.getElementById('addExpenseBtn');
+        const addIncomeBtn = document.getElementById('addIncomeBtn');
+
+        const searchInput = document.getElementById('searchInput');
+        const typeFilter = document.getElementById('typeFilter');
+        const clearDataBtn = document.getElementById('clearDataBtn');
+        const transactionsTableBody = document.getElementById('transactionsTableBody');
+        const emptyState = document.getElementById('emptyState');
+        const filteredCountBadge = document.getElementById('filteredCountBadge');
+        const dailyTabMonthTitle = document.getElementById('dailyTabMonthTitle');
+
+        const monthlyTabYearSelect = document.getElementById('monthlyTabYearSelect');
+        const monthlyTableBody = document.getElementById('monthlyTableBody');
+        const monthlyTabDailyAvg = document.getElementById('monthlyTabDailyAvg');
+        const monthlyTabDailyAvgNote = document.getElementById('monthlyTabDailyAvgNote');
+        const monthlyTabMonthlyAvg = document.getElementById('monthlyTabMonthlyAvg');
+        const monthlyTabMonthlyAvgNote = document.getElementById('monthlyTabMonthlyAvgNote');
+        const monthlyTabAvgYearLabel = document.getElementById('monthlyTabAvgYearLabel');
+
+        const yearlySummaryCards = document.getElementById('yearlySummaryCards');
+        const yearlyTableBody = document.getElementById('yearlyTableBody');
+
+        // بطاقات الملخص العلوية
+        const monthIncomeCard = document.getElementById('monthIncomeCard');
+        const monthExpenseCard = document.getElementById('monthExpenseCard');
+        const monthBalanceCard = document.getElementById('monthBalanceCard');
+        const monthBalanceStatus = document.getElementById('monthBalanceStatus');
+        const monthBalanceIconBox = document.getElementById('monthBalanceIconBox');
+        const dailyAvgIncomeCard = document.getElementById('dailyAvgIncomeCard');
+        const dailyAvgIncomeNote = document.getElementById('dailyAvgIncomeNote');
+        const monthlyAvgIncomeCard = document.getElementById('monthlyAvgIncomeCard');
+        const monthlyAvgIncomeNote = document.getElementById('monthlyAvgIncomeNote');
+
+        // نافذة التعديل
+        const editModal = document.getElementById('editModal');
+        const editForm = document.getElementById('editForm');
+        const editId = document.getElementById('editId');
+        const editType = document.getElementById('editType');
+        const editAmount = document.getElementById('editAmount');
+        const editDate = document.getElementById('editDate');
+        const editNote = document.getElementById('editNote');
+        const closeEditModal = document.getElementById('closeEditModal');
+        const cancelEditBtn = document.getElementById('cancelEditBtn');
+
+        // نافذة التأكيد
+        const confirmModal = document.getElementById('confirmModal');
+        const confirmTitle = document.getElementById('confirmTitle');
+        const confirmMessage = document.getElementById('confirmMessage');
+        const confirmYesBtn = document.getElementById('confirmYesBtn');
+        const confirmNoBtn = document.getElementById('confirmNoBtn');
+
+        function init() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            monthFilter.value = `${year}-${month}`;
+
+            currencySelect.value = currentCurrency;
+            formCurrencyBadge.textContent = currentCurrency;
+
+            updateLiveClock();
+            setInterval(updateLiveClock, 60000);
+
+            loadData();
+            populateYearDropdown();
+            bindEvents();
+            renderAll();
+        }
+
+        function updateLiveClock() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+            liveDateBadge.innerHTML = `<i class="fa-regular fa-clock ml-1"></i> ${dateStr} - ${timeStr}`;
+        }
+
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    records = JSON.parse(saved);
+                } else {
+                    const now = new Date();
+                    const y = now.getFullYear();
+                    const m = String(now.getMonth() + 1).padStart(2, '0');
+                    const d = now.getDate();
+                    const dayStr = (offset) => String(Math.max(1, d - offset)).padStart(2, '0');
+                    records = [
+                        { id: generateId(), type: 'income', amount: 3500, date: `${y}-${m}-${dayStr(2)}`, time: '09:30', note: 'راتب أو دخل شهري (مثال)' },
+                        { id: generateId(), type: 'expense', amount: 45, date: `${y}-${m}-${dayStr(1)}`, time: '14:15', note: 'وجبة غداء (مثال)' },
+                        { id: generateId(), type: 'expense', amount: 120, date: `${y}-${m}-${dayStr(0)}`, time: '11:00', note: 'فاتورة إنترنت (مثال)' }
+                    ];
+                    saveData();
+                }
+            } catch (e) {
+                console.error(e);
+                records = [];
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        }
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
+        }
+
+        function formatMoney(val) {
+            return Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2500);
+        }
+
+        function openConfirm(title, message, onConfirm) {
+            confirmTitle.textContent = title;
+            confirmMessage.textContent = message;
+            confirmCallback = onConfirm;
+            confirmModal.classList.remove('hidden');
+            confirmModal.classList.add('flex');
+        }
+
+        function closeConfirm() {
+            confirmModal.classList.add('hidden');
+            confirmModal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        // --- حسابات متوسط الدخل اليومي والشهري ---
+        function calcDailyAvgIncome(year, monthIndex1to12, totalIncome) {
+            const now = new Date();
+            const isCurrentMonth = (now.getFullYear() === year && (now.getMonth() + 1) === monthIndex1to12);
+            const daysInMonth = new Date(year, monthIndex1to12, 0).getDate();
+            const divisor = isCurrentMonth ? Math.max(1, now.getDate()) : daysInMonth;
+            const note = isCurrentMonth
+                ? `مقسوم على ${divisor} يوم انقضت من الشهر`
+                : `مقسوم على ${daysInMonth} يوم (الشهر كامل)`;
+            return { avg: totalIncome / divisor, note, divisor };
+        }
+
+        function calcMonthlyAvgIncome(year, totalYearIncome) {
+            const now = new Date();
+            const isCurrentYear = (now.getFullYear() === year);
+            const divisor = isCurrentYear ? Math.max(1, now.getMonth() + 1) : 12;
+            const note = isCurrentYear
+                ? `مقسوم على ${divisor} شهر منقضٍ من ${year}`
+                : `مقسوم على 12 شهراً (سنة ${year})`;
+            return { avg: totalYearIncome / divisor, note, divisor };
+        }
+
+        function populateYearDropdown() {
+            const yearsSet = new Set();
+            const currentYear = new Date().getFullYear();
+            yearsSet.add(currentYear);
+            const selectedYear = Number(monthFilter.value.split('-')[0]);
+            if (selectedYear) yearsSet.add(selectedYear);
+            records.forEach(r => yearsSet.add(Number(r.date.substring(0, 4))));
+
+            const sortedYears = Array.from(yearsSet).sort((a, b) => b - a);
+            const prevVal = monthlyTabYearSelect.value;
+            monthlyTabYearSelect.innerHTML = '';
+            sortedYears.forEach(y => {
+                monthlyTabYearSelect.add(new Option(`سنة ${y}`, y));
+            });
+
+            if (prevVal && yearsSet.has(Number(prevVal))) {
+                monthlyTabYearSelect.value = prevVal;
+            } else {
+                monthlyTabYearSelect.value = selectedYear || currentYear;
+            }
+        }
+
+        // --- إضافة عملية سريعة ---
+        function addQuickRecord(type) {
+            const amount = parseFloat(amountInput.value);
+            if (isNaN(amount) || amount <= 0) {
+                showToast('الرجاء إدخال مبلغ صحيح أكبر من صفر');
+                amountInput.focus();
+                return;
+            }
+
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+
+            const newRecord = {
+                id: generateId(),
+                type: type,
+                amount: amount,
+                date: `${y}-${m}-${d}`,
+                time: `${hh}:${mm}`,
+                note: noteInput.value.trim() || (type === 'income' ? 'دخل' : 'مصروف')
+            };
+
+            records.push(newRecord);
+            saveData();
+
+            monthFilter.value = `${y}-${m}`;
+            amountInput.value = '';
+            noteInput.value = '';
+            amountInput.focus();
+
+            populateYearDropdown();
+            monthlyTabYearSelect.value = y;
+            renderAll();
+            showToast(type === 'income' ? 'تمت إضافة الدخل بنجاح' : 'تمت إضافة المصروف بنجاح');
+        }
+
+        function bindEvents() {
+            addExpenseBtn.addEventListener('click', () => addQuickRecord('expense'));
+            addIncomeBtn.addEventListener('click', () => addQuickRecord('income'));
+
+            // الضغط على Enter يضيف كمصروف تلقائياً أو يبقى على المستخدم اختيار الزر
+            amountInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); noteInput.focus(); }
+            });
+            noteInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); addQuickRecord('expense'); }
+            });
+
+            monthFilter.addEventListener('change', () => {
+                const selectedYear = monthFilter.value.split('-')[0];
+                populateYearDropdown();
+                monthlyTabYearSelect.value = selectedYear;
+                renderAll();
+            });
+
+            monthlyTabYearSelect.addEventListener('change', () => {
+                renderMonthlyTab();
+            });
+
+            currencySelect.addEventListener('change', (e) => {
+                currentCurrency = e.target.value;
+                localStorage.setItem(CURRENCY_KEY, currentCurrency);
+                formCurrencyBadge.textContent = currentCurrency;
+                renderAll();
+                showToast(`تم تغيير العملة إلى ${currentCurrency}`);
+            });
+
+            searchInput.addEventListener('input', renderDailyTable);
+            typeFilter.addEventListener('change', renderDailyTable);
+
+            clearDataBtn.addEventListener('click', () => {
+                if (records.length === 0) return showToast('لا توجد بيانات لمسحها');
+                openConfirm('مسح جميع البيانات', 'هل أنت متأكد من حذف جميع المصاريف والدخل نهائياً؟', () => {
+                    records = [];
+                    saveData();
+                    populateYearDropdown();
+                    renderAll();
+                    showToast('تم مسح جميع البيانات');
+                });
+            });
+
+            exportBtn.addEventListener('click', exportCurrentMonthCSV);
+
+            // التبويبات
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+                    btn.classList.add('active');
+                    document.getElementById(btn.dataset.tab).classList.remove('hidden');
+                });
+            });
+
+            // نافذة التعديل
+            closeEditModal.addEventListener('click', closeEdit);
+            cancelEditBtn.addEventListener('click', closeEdit);
+            editForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const id = editId.value;
+                const idx = records.findIndex(r => r.id === id);
+                if (idx !== -1) {
+                    records[idx] = {
+                        ...records[idx],
+                        type: editType.value,
+                        amount: parseFloat(editAmount.value),
+                        date: editDate.value,
+                        note: editNote.value.trim() || (editType.value === 'income' ? 'دخل' : 'مصروف')
+                    };
+                    saveData();
+                    populateYearDropdown();
+                    closeEdit();
+                    renderAll();
+                    showToast('تم تحديث العملية بنجاح');
+                }
+            });
+
+            // نافذة التأكيد
+            confirmNoBtn.addEventListener('click', closeConfirm);
+            confirmYesBtn.addEventListener('click', () => {
+                if (typeof confirmCallback === 'function') confirmCallback();
+                closeConfirm();
+            });
+        }
+
+        function renderAll() {
+            renderTopSummary();
+            renderDailyTable();
+            renderMonthlyTab();
+            renderYearlyTab();
+        }
+
+        function renderTopSummary() {
+            const selectedMonth = monthFilter.value; // YYYY-MM
+            const [year, month] = selectedMonth.split('-').map(Number);
+
+            const monthRecords = records.filter(r => r.date.startsWith(selectedMonth));
+            const monthIncome = monthRecords.filter(r => r.type === 'income').reduce((s, r) => s + r.amount, 0);
+            const monthExpense = monthRecords.filter(r => r.type === 'expense').reduce((s, r) => s + r.amount, 0);
+            const balance = monthIncome - monthExpense;
+
+            const yearRecords = records.filter(r => r.date.startsWith(`${year}-`));
+            const yearIncome = yearRecords.filter(r => r.type === 'income').reduce((s, r) => s + r.amount, 0);
+
+            const dailyAvg = calcDailyAvgIncome(year, month, monthIncome);
+            const monthlyAvg = calcMonthlyAvgIncome(year, yearIncome);
+
+            monthIncomeCard.textContent = `${formatMoney(monthIncome)} ${currentCurrency}`;
+            monthExpenseCard.textContent = `${formatMoney(monthExpense)} ${currentCurrency}`;
+            monthBalanceCard.textContent = `${formatMoney(Math.abs(balance))} ${currentCurrency}`;
+
+            if (balance > 0) {
+                monthBalanceCard.className = 'text-xl xl:text-2xl font-extrabold text-emerald-600';
+                monthBalanceStatus.textContent = 'فائض مالي';
+                monthBalanceStatus.className = 'text-[11px] font-bold text-emerald-600 mt-1';
+                monthBalanceIconBox.className = 'w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center';
+            } else if (balance < 0) {
+                monthBalanceCard.className = 'text-xl xl:text-2xl font-extrabold text-rose-600';
+                monthBalanceStatus.textContent = 'عجز مالي';
+                monthBalanceStatus.className = 'text-[11px] font-bold text-rose-600 mt-1';
+                monthBalanceIconBox.className = 'w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center';
+            } else {
+                monthBalanceCard.className = 'text-xl xl:text-2xl font-extrabold text-slate-800';
+                monthBalanceStatus.textContent = 'متوازن';
+                monthBalanceStatus.className = 'text-[11px] font-bold text-slate-500 mt-1';
+                monthBalanceIconBox.className = 'w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center';
+            }
+
+            dailyAvgIncomeCard.textContent = `${formatMoney(dailyAvg.avg)} ${currentCurrency}`;
+            dailyAvgIncomeNote.textContent = dailyAvg.note;
+
+            monthlyAvgIncomeCard.textContent = `${formatMoney(monthlyAvg.avg)} ${currentCurrency}`;
+            monthlyAvgIncomeNote.textContent = monthlyAvg.note;
+
+            dailyTabMonthTitle.textContent = `${ARABIC_MONTHS[month - 1]} ${year}`;
+        }
+
+        function renderDailyTable() {
+            const selectedMonth = monthFilter.value;
+            const query = searchInput.value.trim().toLowerCase();
+            const typeVal = typeFilter.value;
+
+            const filtered = records
+                .filter(r => r.date.startsWith(selectedMonth))
+                .filter(r => typeVal === 'all' || r.type === typeVal)
+                .filter(r => r.note.toLowerCase().includes(query))
+                .sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+
+            filteredCountBadge.textContent = filtered.length;
+            transactionsTableBody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            filtered.forEach(item => {
+                const isIncome = item.type === 'income';
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/80 transition fade-in';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 whitespace-nowrap font-medium text-slate-600">
+                        <div>${item.date}</div>
+                        <div class="text-[11px] text-slate-400">${item.time || ''}</div>
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold ${isIncome ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                            <i class="fa-solid ${isIncome ? 'fa-arrow-down' : 'fa-arrow-up'}"></i>
+                            ${isIncome ? 'دخل' : 'مصروف'}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-slate-700 font-medium">${escapeHtml(item.note)}</td>
+                    <td class="py-3.5 px-4 whitespace-nowrap font-extrabold ${isIncome ? 'text-emerald-600' : 'text-rose-600'}">
+                        ${isIncome ? '+' : '-'}${formatMoney(item.amount)} <span class="text-xs font-bold text-slate-500">${currentCurrency}</span>
+                    </td>
+                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1">
+                            <button onclick="openEdit('${item.id}')" class="w-8 h-8 rounded-lg text-blue-600 hover:bg-blue-50 transition flex items-center justify-center" title="تعديل">
+                                <i class="fa-regular fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="deleteRecord('${item.id}')" class="w-8 h-8 rounded-lg text-rose-600 hover:bg-rose-50 transition flex items-center justify-center" title="حذف">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                transactionsTableBody.appendChild(tr);
+            });
+        }
+
+        function renderMonthlyTab() {
+            const year = Number(monthlyTabYearSelect.value) || new Date().getFullYear();
+            monthlyTabAvgYearLabel.textContent = year;
+
+            const yearRecords = records.filter(r => r.date.startsWith(`${year}-`));
+            const totalYearIncome = yearRecords.filter(r => r.type === 'income').reduce((s, r) => s + r.amount, 0);
+            const monthlyAvgObj = calcMonthlyAvgIncome(year, totalYearIncome);
+
+            monthlyTabMonthlyAvg.textContent = `${formatMoney(monthlyAvgObj.avg)} ${currentCurrency}`;
+            monthlyTabMonthlyAvgNote.textContent = monthlyAvgObj.note;
+
+            const [selY, selM] = monthFilter.value.split('-').map(Number);
+            const selMonthRecords = records.filter(r => r.date.startsWith(monthFilter.value));
+            const selMonthIncome = selMonthRecords.filter(r => r.type === 'income').reduce((s, r) => s + r.amount, 0);
+            const selDailyAvgObj = calcDailyAvgIncome(selY, selM, selMonthIncome);
+
+            monthlyTabDailyAvg.textContent = `${formatMoney(selDailyAvgObj.avg)} ${currentCurrency}`;
+            monthlyTabDailyAvgNote.textContent = `${ARABIC_MONTHS[selM - 1]} ${selY} • ${selDailyAvgObj.note}`;
+
+            monthlyTableBody.innerHTML = '';
+
+            for (let m = 1; m <= 12; m++) {
+                const mStr = String(m).padStart(2, '0');
+                const prefix = `${year}-${mStr}`;
+                const mRecords = yearRecords.filter(r => r.date.startsWith(prefix));
+                const income = mRecords.filter(r => r.type === 'income').reduce((s, r) => s + r.amount, 0);
+                const expense = mRecords.filter(r => r.type === 'expense').reduce((s, r) => s + r.amount, 0);
+                const balance = income - expense;
+                const dAvg = calcDailyAvgIncome(year, m, income).avg;
+
+                const isSelected = (monthFilter.value === prefix);
+                let badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500">متوازن</span>`;
+                let balClass = 'text-slate-600';
+                if (balance > 0) {
+                    badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">فائض</span>`;
+                    balClass = 'text-emerald-600';
+                } else if (balance < 0) {
+                    badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">عجز</span>`;
+                    balClass = 'text-rose-600';
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = `cursor-pointer transition hover:bg-emerald-50/50 ${isSelected ? 'bg-emerald-50/70' : ''}`;
+                tr.onclick = () => {
+                    monthFilter.value = prefix;
+                    renderAll();
+                    document.querySelector('[data-tab="dailyTab"]').click();
+                };
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 font-bold text-slate-800 whitespace-nowrap">
+                        ${ARABIC_MONTHS[m - 1]} ${year}
+                        ${isSelected ? '<span class="mr-2 text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full">المحدد</span>' : ''}
+                    </td>
+                    <td class="py-3.5 px-4 font-bold text-emerald-600 whitespace-nowrap">${formatMoney(income)} ${currentCurrency}</td>
+                    <td class="py-3.5 px-4 font-bold text-teal-700 whitespace-nowrap">${formatMoney(dAvg)} ${currentCurrency}</td>
+                    <td class="py-3.5 px-4 font-bold text-rose-600 whitespace-nowrap">${formatMoney(expense)} ${currentCurrency}</td>
+                    <td class="py-3.5 px-4 font-extrabold ${balClass} whitespace-nowrap">${balance > 0 ? '+' : ''}${formatMoney(balance)} ${currentCurrency}</td>
+                    <td class="py-3.5 px-4 text-center whitespace-nowrap">${badgeHtml}</td>
+                `;
+                monthlyTableBody.appendChild(tr);
+            }
+        }
+
+        function renderYearlyTab() {
+            const yearsMap = {};
+            const currentYear = new Date().getFullYear();
+            yearsMap[currentYear] = { income: 0, expense: 0 };
+
+            records.forEach(r => {
+                const y = Number(r.date.substring(0, 4));
+                if (!yearsMap[y]) yearsMap[y] = { income: 0, expense: 0 };
+                if (r.type === 'income') yearsMap[y].income += r.amount;
+                else yearsMap[y].expense += r.amount;
+            });
+
+            const sortedYears = Object.keys(yearsMap).map(Number).sort((a, b) => b - a);
+
+            let grandIncome = 0, grandExpense = 0;
+            yearlyTableBody.innerHTML = '';
+
+            sortedYears.forEach(y => {
+                const data = yearsMap[y];
+                grandIncome += data.income;
+                grandExpense += data.expense;
+                const bal = data.income - data.expense;
+                const mAvg = calcMonthlyAvgIncome(y, data.income);
+
+                let badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500">متوازن</span>`;
+                let balClass = 'text-slate-600';
+                if (bal > 0) {
+                    badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">فائض</span>`;
+                    balClass = 'text-emerald-600';
+                } else if (bal < 0) {
+                    badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">عجز</span>`;
+                    balClass = 'text-rose-600';
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 font-extrabold text-slate-800 whitespace-nowrap">${y}</td>
+                    <td class="py-3.5 px-4 font-bold text-emerald-600 whitespace-nowrap">${formatMoney(data.income)} ${currentCurrency}</td>
+                    <td class="py-3.5 px-4 font-bold text-indigo-700 whitespace-nowrap">
+                        <div>${formatMoney(mAvg.avg)} ${currentCurrency}</div>
+                        <div class="text-[10px] font-normal text-slate-400">${mAvg.note}</div>
+                    </td>
+                    <td class="py-3.5 px-4 font-bold text-rose-600 whitespace-nowrap">${formatMoney(data.expense)} ${currentCurrency}</td>
+                    <td class="py-3.5 px-4 font-extrabold ${balClass} whitespace-nowrap">${bal > 0 ? '+' : ''}${formatMoney(bal)} ${currentCurrency}</td>
+                    <td class="py-3.5 px-4 text-center whitespace-nowrap">${badgeHtml}</td>
+                `;
+                yearlyTableBody.appendChild(tr);
+            });
+
+            const grandBal = grandIncome - grandExpense;
+            const totalMonthsCount = sortedYears.reduce((sum, y) => sum + calcMonthlyAvgIncome(y, 0).divisor, 0);
+            const overallMonthlyAvg = totalMonthsCount > 0 ? grandIncome / totalMonthsCount : 0;
+
+            yearlySummaryCards.innerHTML = `
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                    <p class="text-xs font-bold text-slate-500">إجمالي دخل جميع السنوات</p>
+                    <h3 class="text-2xl font-extrabold text-emerald-600 mt-1">${formatMoney(grandIncome)} ${currentCurrency}</h3>
+                </div>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                    <p class="text-xs font-bold text-slate-500">إجمالي مصروف جميع السنوات</p>
+                    <h3 class="text-2xl font-extrabold text-rose-600 mt-1">${formatMoney(grandExpense)} ${currentCurrency}</h3>
+                </div>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                    <p class="text-xs font-bold text-slate-500">الصافي التراكمي الكلي</p>
+                    <h3 class="text-2xl font-extrabold ${grandBal >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${grandBal > 0 ? '+' : ''}${formatMoney(grandBal)} ${currentCurrency}</h3>
+                </div>
+                <div class="bg-gradient-to-br from-indigo-50/70 to-white rounded-2xl p-5 shadow-sm border border-indigo-200/80">
+                    <p class="text-xs font-bold text-indigo-800">المتوسط الشهري العام للدخل</p>
+                    <h3 class="text-2xl font-extrabold text-indigo-700 mt-1">${formatMoney(overallMonthlyAvg)} ${currentCurrency}</h3>
+                    <p class="text-[11px] text-indigo-700/70 mt-1">عبر ${totalMonthsCount} شهراً مسجلاً</p>
+                </div>
+            `;
+        }
+
+        // --- تعديل وحذف ---
+        window.openEdit = function(id) {
+            const item = records.find(r => r.id === id);
+            if (!item) return;
+            editId.value = item.id;
+            editType.value = item.type;
+            editAmount.value = item.amount;
+            editDate.value = item.date;
+            editNote.value = item.note;
+            editModal.classList.remove('hidden');
+            editModal.classList.add('flex');
+        };
+
+        function closeEdit() {
+            editModal.classList.add('hidden');
+            editModal.classList.remove('flex');
+        }
+
+        window.deleteRecord = function(id) {
+            openConfirm('حذف العملية', 'هل أنت متأكد من حذف هذه العملية؟', () => {
+                records = records.filter(r => r.id !== id);
+                saveData();
+                populateYearDropdown();
+                renderAll();
+                showToast('تم حذف العملية بنجاح');
+            });
+        };
+
+        // --- تصدير CSV متوافق مع Excel والعربية ---
+        function exportCurrentMonthCSV() {
+            const selectedMonth = monthFilter.value;
+            const monthRecords = records.filter(r => r.date.startsWith(selectedMonth));
+            if (monthRecords.length === 0) return showToast('لا توجد عمليات في هذا الشهر لتصديرها');
+
+            const headers = ['التاريخ', 'الوقت', 'النوع', 'الملاحظة', `المبلغ (${currentCurrency})`];
+            const rows = monthRecords.map(r => [
+                r.date,
+                r.time || '',
+                r.type === 'income' ? 'دخل' : 'مصروف',
+                `"${r.note.replace(/"/g, '""')}"`,
+                r.amount.toFixed(2)
+            ]);
+
+            const totalIncome = monthRecords.filter(r => r.type === 'income').reduce((s, r) => s + r.amount, 0);
+            const totalExpense = monthRecords.filter(r => r.type === 'expense').reduce((s, r) => s + r.amount, 0);
+            rows.push(['', '', '', '"إجمالي الدخل"', totalIncome.toFixed(2)]);
+            rows.push(['', '', '', '"إجمالي المصروف"', totalExpense.toFixed(2)]);
+            rows.push(['', '', '', '"الفائض / العجز"', (totalIncome - totalExpense).toFixed(2)]);
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `دفتر_المصاريف_${selectedMonth}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('تم تصدير ملف CSV بنجاح');
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
